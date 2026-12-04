@@ -336,14 +336,20 @@ public class AccountController {
 
     /* ─── État des lieux photos (constat contradictoire) ────── */
 
-    /** Page d'état des lieux d'une location : galeries « avant » / « après » + ajout. Accès : les deux parties. */
+    /**
+     * Page d'état des lieux d'une location : galeries « avant » / « après ».
+     * Accès : les deux parties (ajout possible) ET l'administrateur (lecture seule, pour arbitrer un litige).
+     */
     @GetMapping("/account/reservations/{id}/inspection")
     public String etatDesLieux(@PathVariable Long id,
                                @AuthenticationPrincipal CustomUserDetail userDetails,
                                Model model, RedirectAttributes redirectAttributes) {
         if (userDetails == null) return "redirect:/login";
         Reservation r = reservationService.getReservationById(id);
-        if (r == null || !reservationService.isParticipant(r, userDetails.getUser())) {
+        boolean participant = r != null && reservationService.isParticipant(r, userDetails.getUser());
+        boolean isAdmin = userDetails.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        if (r == null || (!participant && !isAdmin)) {
             redirectAttributes.addFlashAttribute("error", "Location introuvable ou accès refusé.");
             return "redirect:/account/reservations";
         }
@@ -354,8 +360,11 @@ public class AccountController {
                 .filter(p -> p.getMoment() == InspectionMoment.BEFORE).collect(Collectors.toList()));
         model.addAttribute("photosAfter", photos.stream()
                 .filter(p -> p.getMoment() == InspectionMoment.AFTER).collect(Collectors.toList()));
-        // L'ajout n'a de sens qu'une fois la location payée (et pas annulée).
-        model.addAttribute("peutAjouter", estPayee(r) && r.getStatut() != ReservationStatus.CANCELLED);
+        // L'ajout est réservé aux parties (jamais l'admin), et n'a de sens qu'une location payée et non annulée.
+        model.addAttribute("peutAjouter",
+                participant && estPayee(r) && r.getStatut() != ReservationStatus.CANCELLED);
+        // L'admin qui n'est pas partie à la location consulte en lecture seule (arbitrage d'un litige).
+        model.addAttribute("lectureSeule", isAdmin && !participant);
         return "account/reservations/inspection";
     }
 

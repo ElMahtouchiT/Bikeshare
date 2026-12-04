@@ -23,7 +23,10 @@
   <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
   <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
-  <div th:unless="${peutAjouter}" class="alert alert-info" th:text="#{insp.locked}">
+  <div th:if="${lectureSeule}" class="alert alert-warning" th:text="#{insp.adminView}">
+    Consultation en cas de litige (lecture seule).
+  </div>
+  <div th:if="${not lectureSeule and not peutAjouter}" class="alert alert-info" th:text="#{insp.locked}">
     L'ajout de photos sera possible une fois la location payée.
   </div>
 
@@ -51,6 +54,10 @@
                     class="m-0" th:attr="data-confirm=#{insp.confirmDelete}">
                 <button type="submit" class="btn btn-sm btn-link text-danger p-0" th:text="#{insp.delete}">Supprimer</button>
               </form>
+            </div>
+            <div class="small text-muted" th:if="${p.createdAt != null}">
+              <span th:text="#{insp.addedOn}">Ajoutée le</span>
+              <span th:text="${#temporals.format(p.createdAt, 'dd/MM/yyyy HH:mm')}">—</span>
             </div>
           </div>
         </div>
@@ -92,6 +99,10 @@
                     class="m-0" th:attr="data-confirm=#{insp.confirmDelete}">
                 <button type="submit" class="btn btn-sm btn-link text-danger p-0" th:text="#{insp.delete}">Supprimer</button>
               </form>
+            </div>
+            <div class="small text-muted" th:if="${p.createdAt != null}">
+              <span th:text="#{insp.addedOn}">Ajoutée le</span>
+              <span th:text="${#temporals.format(p.createdAt, 'dd/MM/yyyy HH:mm')}">—</span>
             </div>
           </div>
         </div>

@@ -33,6 +33,8 @@
                 th:text="${c.status}"></span>
           <span class="fw-bold" th:text="#{admclaims.reservation(${c.reservation != null ? c.reservation.id : '—'})}"></span>
           <span class="text-muted small ms-2" th:text="#{admclaims.by} + ' ' + ${c.claimantRole}"></span>
+          <a th:if="${c.reservation != null}" class="btn btn-sm btn-outline-secondary ms-2"
+             th:href="@{'/account/reservations/' + ${c.reservation.id} + '/inspection'}">📷 <span th:text="#{insp.link}">État des lieux</span></a>
         </div>
         <span class="text-muted small"
               th:text="${c.createdAt != null ? #temporals.format(c.createdAt, 'dd/MM/yyyy') : ''}"></span>
