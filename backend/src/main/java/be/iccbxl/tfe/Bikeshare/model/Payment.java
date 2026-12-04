@@ -19,6 +19,14 @@ public class Payment {
     private PaymentStatus statut;
     @Column(name = "part_bikeshare") private double partBikeshare; // commission
 
+    /**
+     * Identifiant du PaymentIntent Stripe lié à ce paiement (ex. « pi_3Q... »).
+     * Indispensable pour déclencher un remboursement automatique via l'API Stripe.
+     * Nul pour les paiements antérieurs à cette fonctionnalité (remboursement alors manuel).
+     */
+    @Column(name = "stripe_payment_intent_id")
+    private String stripePaymentIntentId;
+
     @OneToOne
     @JoinColumn(name = "reservation_id")
     private Reservation reservation;

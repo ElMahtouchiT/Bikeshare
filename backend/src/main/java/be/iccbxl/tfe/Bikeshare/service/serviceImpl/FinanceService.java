@@ -46,10 +46,15 @@ public class FinanceService {
      * Annulation décidée par l'administrateur. 100 % : remboursement intégral (paiement REFUNDED,
      * gain du propriétaire annulé). 0 % : sans remboursement (le propriétaire garde son gain).
      * Retourne false si la réservation n'est pas payée, si elle est déjà annulée, ou si le pourcentage
-     * n'est ni 0 ni 100. Le remboursement réel doit aussi être fait sur Stripe.
+     * n'est ni 0 ni 100.
+     *
+     * <p>Le remboursement réel sur Stripe est déclenché en amont par le contrôleur (appel API hors
+     * transaction) ; son identifiant, s'il a réussi, est transmis ici via {@code stripeRefundId}
+     * et conservé pour la traçabilité. {@code null} signifie « pas de remboursement Stripe
+     * automatique » (aucun paiement Stripe lié : à régulariser manuellement).</p>
      */
     @Transactional
-    public boolean annulerAvecRemboursement(Long reservationId, int pourcentage) {
+    public boolean annulerAvecRemboursement(Long reservationId, int pourcentage, String stripeRefundId) {
         if (pourcentage != 0 && pourcentage != 100) return false;
         Reservation r = reservationRepository.findById(reservationId).orElse(null);
         if (r == null || r.getPayment() == null || r.getPayment().getStatut() != PaymentStatus.PAID) return false;
@@ -62,6 +67,7 @@ public class FinanceService {
             refund.setAmount(p.getTotalPrice());
             refund.setRefundPercentage(100);
             refund.setCreatedAt(LocalDateTime.now());
+            refund.setStripeRefundId(stripeRefundId);   // trace de l'opération Stripe (null si manuel)
             refundRepository.save(refund);
             p.setStatut(PaymentStatus.REFUNDED);
             paymentRepository.save(p);

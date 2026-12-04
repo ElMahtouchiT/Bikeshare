@@ -39,7 +39,7 @@ public class PaymentService implements PaymentServiceI {
      * Si une étape échoue, toute la transaction est annulée (jamais de données incohérentes).
      */
     @Transactional
-    public void confirmPayment(Reservation r, double amount) {
+    public void confirmPayment(Reservation r, double amount, String stripePaymentIntentId) {
         double commission = Math.round(amount * COMMISSION_RATE * 100.0) / 100.0;
         Payment payment = new Payment();
         payment.setReservation(r);
@@ -47,6 +47,8 @@ public class PaymentService implements PaymentServiceI {
         payment.setPaymentMode("STRIPE");
         payment.setTotalPrice(amount);
         payment.setPartBikeshare(commission);
+        // Mémorise le PaymentIntent Stripe : permettra un remboursement automatique en cas d'annulation.
+        payment.setStripePaymentIntentId(stripePaymentIntentId);
         paymentRepository.save(payment);
 
         Gain gain = new Gain();

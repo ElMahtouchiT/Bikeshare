@@ -14,6 +14,7 @@ import be.iccbxl.tfe.Bikeshare.repository.RefundRepository;
 import be.iccbxl.tfe.Bikeshare.repository.ReservationRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -62,12 +63,15 @@ class FinanceAnnulationTest {
         Reservation r = locationPayee(p, g);
         when(reservationRepository.findById(1L)).thenReturn(Optional.of(r));
 
-        assertThat(financeService.annulerAvecRemboursement(1L, 100)).isTrue();
+        assertThat(financeService.annulerAvecRemboursement(1L, 100, "re_test_123")).isTrue();
 
         assertThat(r.getStatut()).isEqualTo(ReservationStatus.CANCELLED);
         assertThat(p[0].getStatut()).isEqualTo(PaymentStatus.REFUNDED);
         assertThat(g[0].getStatus()).isEqualTo(GainStatus.ANNULE);
-        verify(refundRepository).save(any(Refund.class));
+        // Le remboursement enregistré conserve bien l'identifiant Stripe transmis.
+        ArgumentCaptor<Refund> refundCaptor = ArgumentCaptor.forClass(Refund.class);
+        verify(refundRepository).save(refundCaptor.capture());
+        assertThat(refundCaptor.getValue().getStripeRefundId()).isEqualTo("re_test_123");
     }
 
     @Test
@@ -77,7 +81,7 @@ class FinanceAnnulationTest {
         Reservation r = locationPayee(p, g);
         when(reservationRepository.findById(1L)).thenReturn(Optional.of(r));
 
-        assertThat(financeService.annulerAvecRemboursement(1L, 0)).isTrue();
+        assertThat(financeService.annulerAvecRemboursement(1L, 0, null)).isTrue();
 
         assertThat(r.getStatut()).isEqualTo(ReservationStatus.CANCELLED);
         assertThat(p[0].getStatut()).isEqualTo(PaymentStatus.PAID);
@@ -91,12 +95,12 @@ class FinanceAnnulationTest {
         r.setStatut(ReservationStatus.CONFIRMED);
         when(reservationRepository.findById(2L)).thenReturn(Optional.of(r));
 
-        assertThat(financeService.annulerAvecRemboursement(2L, 100)).isFalse();
+        assertThat(financeService.annulerAvecRemboursement(2L, 100, null)).isFalse();
         assertThat(r.getStatut()).isEqualTo(ReservationStatus.CONFIRMED);
     }
 
     @Test
     void pourcentageIntermediaire_nEstPasAutorise() {
-        assertThat(financeService.annulerAvecRemboursement(1L, 50)).isFalse();
+        assertThat(financeService.annulerAvecRemboursement(1L, 50, null)).isFalse();
     }
 }

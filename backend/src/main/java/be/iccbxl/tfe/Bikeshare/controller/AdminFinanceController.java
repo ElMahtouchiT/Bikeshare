@@ -15,12 +15,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import be.iccbxl.tfe.Bikeshare.model.Gain;
+import be.iccbxl.tfe.Bikeshare.model.Payment;
+import be.iccbxl.tfe.Bikeshare.model.PaymentStatus;
 import be.iccbxl.tfe.Bikeshare.model.Reservation;
+import be.iccbxl.tfe.Bikeshare.model.ReservationStatus;
 import be.iccbxl.tfe.Bikeshare.model.User;
 import be.iccbxl.tfe.Bikeshare.security.CustomUserDetail;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import be.iccbxl.tfe.Bikeshare.service.ReservationServiceI;
 import be.iccbxl.tfe.Bikeshare.service.serviceImpl.NotificationService;
+import be.iccbxl.tfe.Bikeshare.service.serviceImpl.StripeRefundService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -36,6 +40,7 @@ public class AdminFinanceController {
     @Autowired private PaymentService paymentService;
     @Autowired private ReservationServiceI reservationService;
     @Autowired private NotificationService notificationService;
+    @Autowired private StripeRefundService stripeRefundService;
 
     private static final Logger logger = LoggerFactory.getLogger(AdminFinanceController.class);
 
@@ -55,12 +60,49 @@ public class AdminFinanceController {
     @PostMapping("/reservations/{id}/cancel")
     public String annulerLocation(@PathVariable Long id, @RequestParam int pourcentage, RedirectAttributes ra) {
         Reservation r = reservationService.getReservationById(id);
-        boolean ok = r != null && financeService.annulerAvecRemboursement(id, pourcentage);
+
+        // Pré-contrôle (même logique que le service) : évite de rembourser sur Stripe
+        // une location que le service refuserait ensuite d'annuler.
+        Payment p = (r != null) ? r.getPayment() : null;
+        boolean annulable = r != null && p != null
+                && p.getStatut() == PaymentStatus.PAID
+                && r.getStatut() != ReservationStatus.CANCELLED
+                && (pourcentage == 0 || pourcentage == 100);
+        if (!annulable) {
+            ra.addFlashAttribute("error",
+                    "Annulation impossible : location non payée, déjà annulée, ou pourcentage non autorisé.");
+            return "redirect:/admin/finances";
+        }
+
+        // Remboursement Stripe AVANT l'écriture en base (appel distant hors transaction).
+        // En cas d'échec Stripe, on n'annule pas : jamais de paiement marqué « remboursé » sans remboursement réel.
+        String stripeRefundId = null;
+        if (pourcentage == 100) {
+            String paymentIntentId = p.getStripePaymentIntentId();
+            if (paymentIntentId != null && !paymentIntentId.isBlank()) {
+                try {
+                    stripeRefundId = stripeRefundService.rembourserIntegral(paymentIntentId);
+                } catch (Exception e) {
+                    logger.error("Remboursement Stripe échoué (réservation {}) : {}", id, e.getMessage());
+                    ra.addFlashAttribute("error",
+                            "Le remboursement Stripe a échoué : la location n'a pas été annulée. Réessayez ou remboursez manuellement.");
+                    return "redirect:/admin/finances";
+                }
+            }
+        }
+
+        boolean ok = financeService.annulerAvecRemboursement(id, pourcentage, stripeRefundId);
         if (ok) {
             notifierAnnulation(r, pourcentage);
-            ra.addFlashAttribute("success", pourcentage == 100
-                    ? "Location annulée avec remboursement intégral. N'oubliez pas de rembourser sur Stripe."
-                    : "Location annulée sans remboursement.");
+            String msg;
+            if (pourcentage != 100) {
+                msg = "Location annulée sans remboursement.";
+            } else if (stripeRefundId != null) {
+                msg = "Location annulée et remboursée automatiquement sur Stripe.";
+            } else {
+                msg = "Location annulée avec remboursement intégral. ⚠ Aucun paiement Stripe lié : à rembourser manuellement.";
+            }
+            ra.addFlashAttribute("success", msg);
         } else {
             ra.addFlashAttribute("error",
                     "Annulation impossible : location non payée, déjà annulée, ou pourcentage non autorisé.");

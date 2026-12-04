@@ -126,8 +126,9 @@ public class PaymentController {
                     : bikeService.computeTotal(r.getBike(), r.getDuration() != null ? r.getDuration() : 1);
 
             // Enregistrement ATOMIQUE (tout ou rien) : le service calcule la commission,
-            // enregistre paiement + gain et confirme la réservation.
-            paymentService.confirmPayment(r, amount);
+            // enregistre paiement + gain et confirme la réservation. On mémorise au passage
+            // le PaymentIntent Stripe (pour un éventuel remboursement automatique ultérieur).
+            paymentService.confirmPayment(r, amount, session.getPaymentIntent());
 
             redirectAttributes.addFlashAttribute("success", "Paiement réussi ! Votre réservation est confirmée.");
         } catch (Exception e) {
