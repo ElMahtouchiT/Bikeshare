@@ -50,7 +50,8 @@ public class SecurityConfig {
                                  "/forgot-password", "/reset-password",
                                  "/login", "/error", "/a-propos", "/contact", "/conditions", "/mentions-legales",
                                  "/reclamation", "/faq", "/favicon.ico", "/css/**", "/js/**", "/images/**", "/uploads/**",
-                                 "/ws/**", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**", "/api/bikes/**").permitAll()
+                                 "/ws/**", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**", "/api/bikes/**",
+                                 "/api/stripe/webhook").permitAll()
                 .requestMatchers("/admin/**", "/api/admin/**", "/api/dashboard/**").hasAuthority("ROLE_ADMIN")
                 .requestMatchers("/account/**", "/reservations",
                                  "/api/reservations/**", "/api/messages/**")
