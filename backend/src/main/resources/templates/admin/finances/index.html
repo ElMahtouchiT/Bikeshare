@@ -2,7 +2,7 @@
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head>
   <meta charset="UTF-8"/>
-  <title>Finances — Admin BikeShare</title>
+  <title th:text="#{admfin.pageTitle}">Finances — Admin BikeShare</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
 </head>
 <body>
@@ -11,12 +11,12 @@
 <div class="container py-5">
   <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
-      <h2 class="mb-0">Finances</h2>
-      <p class="text-muted mb-0 small">Paiements, versements aux propriétaires et remboursements</p>
+      <h2 class="mb-0" th:text="#{admfin.heading}">Finances</h2>
+      <p class="text-muted mb-0 small" th:text="#{admfin.subtitle}">Paiements, versements aux propriétaires et remboursements</p>
     </div>
     <div class="d-flex gap-2">
-      <a th:href="@{/admin/finances/export.csv}" class="btn btn-outline-success btn-sm">⬇ Exporter les paiements (CSV)</a>
-      <a th:href="@{/admin}" class="btn btn-outline-secondary btn-sm">&larr; Dashboard</a>
+      <a th:href="@{/admin/finances/export.csv}" class="btn btn-outline-success btn-sm" th:text="#{admfin.exportCsv}">⬇ Exporter les paiements (CSV)</a>
+      <a th:href="@{/admin}" class="btn btn-outline-secondary btn-sm" th:text="#{common.backDashboard}">&larr; Dashboard</a>
     </div>
   </div>
 
@@ -29,47 +29,47 @@
   <div class="row g-3 mb-4">
     <div class="col-md-3">
       <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
-        <div class="text-muted small">Revenu total (payé)</div>
+        <div class="text-muted small" th:text="#{admfin.kpiRevenue}">Revenu total (payé)</div>
         <div class="h4 fw-bold text-success" th:text="${#numbers.formatDecimal(totalRevenu, 1, 'POINT', 2, 'COMMA')} + ' €'">0 €</div>
       </div>
     </div>
     <div class="col-md-3">
       <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
-        <div class="text-muted small">Commissions BikeShare (TVA comprise)</div>
+        <div class="text-muted small" th:text="#{admfin.kpiCommission}">Commissions BikeShare (TVA comprise)</div>
         <div class="h4 fw-bold" style="color:#1fa67a;" th:text="${#numbers.formatDecimal(totalBenefit, 1, 'POINT', 2, 'COMMA')} + ' €'">0 €</div>
       </div>
     </div>
     <div class="col-md-3">
       <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
-        <div class="text-muted small">Dû aux propriétaires (non versé)</div>
+        <div class="text-muted small" th:text="#{admfin.kpiDue}">Dû aux propriétaires (non versé)</div>
         <div class="h4 fw-bold text-warning" th:text="${#numbers.formatDecimal(montantDu, 1, 'POINT', 2, 'COMMA')} + ' €'">0 €</div>
       </div>
     </div>
     <div class="col-md-3">
       <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
-        <div class="text-muted small">Nombre de paiements</div>
+        <div class="text-muted small" th:text="#{admfin.kpiCount}">Nombre de paiements</div>
         <div class="h4 fw-bold" th:text="${nbPaiements}">0</div>
       </div>
     </div>
   </div>
 
   <!-- Navigation entre les sections -->
-  <nav class="d-flex flex-wrap gap-2 mt-4" aria-label="Sections des finances">
-    <a href="#paiements" class="btn btn-sm btn-outline-dark">Paiements</a>
-    <a href="#versements" class="btn btn-sm btn-outline-dark">Versements aux propriétaires</a>
-    <a href="#demandes-annulation" class="btn btn-sm btn-outline-dark">Demandes d'annulation</a>
-    <a href="#remboursements" class="btn btn-sm btn-outline-dark">Remboursements</a>
+  <nav class="d-flex flex-wrap gap-2 mt-4" th:aria-label="#{admfin.sectionsAria}" aria-label="Sections des finances">
+    <a href="#paiements" class="btn btn-sm btn-outline-dark" th:text="#{admfin.secPayments}">Paiements</a>
+    <a href="#versements" class="btn btn-sm btn-outline-dark" th:text="#{admfin.secPayouts}">Versements aux propriétaires</a>
+    <a href="#demandes-annulation" class="btn btn-sm btn-outline-dark" th:text="#{admfin.secCancelRequests}">Demandes d'annulation</a>
+    <a href="#remboursements" class="btn btn-sm btn-outline-dark" th:text="#{admfin.secRefunds}">Remboursements</a>
   </nav>
 
   <!-- Paiements -->
-  <h4 id="paiements" class="mt-4" style="scroll-margin-top:80px">Paiements</h4>
+  <h4 id="paiements" class="mt-4" style="scroll-margin-top:80px" th:text="#{admfin.secPayments}">Paiements</h4>
   <div class="table-responsive">
     <table class="table table-sm align-middle">
       <thead>
         <tr>
-          <th>N°</th><th>Date</th><th>Locataire</th><th>Propriétaire</th><th>Vélo</th>
-          <th class="text-end">Total</th><th class="text-end">Commission (TVA comprise)</th><th class="text-end">Part propriétaire</th>
-          <th>Statut</th><th>Facture</th>
+          <th th:text="#{admfin.thNum}">N°</th><th th:text="#{common.date}">Date</th><th th:text="#{admfin.thRenter}">Locataire</th><th th:text="#{common.owner}">Propriétaire</th><th th:text="#{common.bike}">Vélo</th>
+          <th class="text-end" th:text="#{admfin.thTotal}">Total</th><th class="text-end" th:text="#{admfin.thCommission}">Commission (TVA comprise)</th><th class="text-end" th:text="#{admfin.thOwnerShare}">Part propriétaire</th>
+          <th th:text="#{common.status}">Statut</th><th th:text="#{admfin.thInvoice}">Facture</th>
         </tr>
       </thead>
       <tbody>
@@ -93,18 +93,18 @@
           </td>
         </tr>
         <tr th:if="${#lists.isEmpty(paiements)}">
-          <td colspan="10" class="text-muted text-center">Aucun paiement pour l'instant.</td>
+          <td colspan="10" class="text-muted text-center" th:text="#{admfin.emptyPayments}">Aucun paiement pour l'instant.</td>
         </tr>
       </tbody>
     </table>
   </div>
 
   <!-- Versements aux propriétaires -->
-  <h4 id="versements" class="mt-5" style="scroll-margin-top:80px">Versements aux propriétaires</h4>
+  <h4 id="versements" class="mt-5" style="scroll-margin-top:80px" th:text="#{admfin.secPayouts}">Versements aux propriétaires</h4>
   <div class="table-responsive">
     <table class="table table-sm align-middle">
       <thead>
-        <tr><th>Gain</th><th>Propriétaire</th><th>Description</th><th class="text-end">Montant dû</th><th>Statut</th><th></th></tr>
+        <tr><th th:text="#{admfin.thGain}">Gain</th><th th:text="#{common.owner}">Propriétaire</th><th th:text="#{common.description}">Description</th><th class="text-end" th:text="#{admfin.thAmountDue}">Montant dû</th><th th:text="#{common.status}">Statut</th><th></th></tr>
       </thead>
       <tbody>
         <tr th:each="g : ${gains}">
@@ -120,66 +120,71 @@
           <td>
             <form th:if="${g.status.name() == 'PENDING'}"
                   th:action="@{'/admin/finances/gains/' + ${g.id} + '/transfer'}" method="post">
-              <button type="submit" class="btn btn-sm btn-success">Marquer comme versé</button>
+              <button type="submit" class="btn btn-sm btn-success" th:text="#{admfin.markTransferred}">Marquer comme versé</button>
             </form>
           </td>
         </tr>
         <tr th:if="${#lists.isEmpty(gains)}">
-          <td colspan="6" class="text-muted text-center">Aucun gain pour l'instant.</td>
+          <td colspan="6" class="text-muted text-center" th:text="#{admfin.emptyGains}">Aucun gain pour l'instant.</td>
         </tr>
       </tbody>
     </table>
   </div>
 
   <!-- Demandes d'annulation de locations payées -->
-  <h4 id="demandes-annulation" class="mt-5" style="scroll-margin-top:80px">Demandes d'annulation</h4>
+  <h4 id="demandes-annulation" class="mt-5" style="scroll-margin-top:80px" th:text="#{admfin.secCancelRequests}">Demandes d'annulation</h4>
   <div class="table-responsive">
     <table class="table table-sm align-middle">
       <thead>
-        <tr><th>Réservation</th><th>Locataire</th><th>Vélo</th><th>Période</th><th class="text-end">Total payé</th><th>Décision</th></tr>
+        <tr><th th:text="#{admfin.thReservation}">Réservation</th><th th:text="#{admfin.thRenter}">Locataire</th><th th:text="#{common.bike}">Vélo</th><th th:text="#{admfin.thPeriod}">Période</th><th class="text-end" th:text="#{admfin.thTotalPaid}">Total payé</th><th th:text="#{admfin.thDecision}">Décision</th></tr>
       </thead>
       <tbody>
         <tr th:each="d : ${demandesAnnulation}">
           <td th:text="${d.id}"></td>
           <td th:text="${d.user != null ? d.user.firstName + ' ' + d.user.lastName : '—'}"></td>
           <td th:text="${d.bike != null ? d.bike.brand + ' ' + d.bike.model : '—'}"></td>
-          <td th:text="${d.startLocation} + ' au ' + ${d.endLocation}"></td>
+          <td th:text="${d.startLocation} + ' ' + #{admfin.to} + ' ' + ${d.endLocation}"></td>
           <td class="text-end" th:text="${d.payment != null ? #numbers.formatDecimal(d.payment.totalPrice, 1, 'POINT', 2, 'COMMA') + ' €' : '—'}"></td>
           <td>
             <form th:action="@{'/admin/finances/reservations/' + ${d.id} + '/cancel'}" method="post" class="d-flex gap-1 flex-wrap">
               <select name="pourcentage" class="form-select form-select-sm" style="width:auto">
-                <option value="100">Remboursement intégral (100 %)</option>
-                <option value="0">Sans remboursement (0 %)</option>
+                <option value="100" th:text="#{admfin.refundFull}">Remboursement intégral (100 %)</option>
+                <option value="0" th:text="#{admfin.refundNone}">Sans remboursement (0 %)</option>
               </select>
-              <button type="submit" class="btn btn-sm btn-danger">Annuler la location</button>
+              <button type="submit" class="btn btn-sm btn-danger" th:text="#{admfin.cancelRental}">Annuler la location</button>
             </form>
-            <div class="small text-muted mt-1">Le remboursement doit aussi être effectué sur Stripe.</div>
+            <div class="small text-muted mt-1" th:text="#{admfin.stripeNote}">Le remboursement doit aussi être effectué sur Stripe.</div>
           </td>
         </tr>
         <tr th:if="${#lists.isEmpty(demandesAnnulation)}">
-          <td colspan="6" class="text-muted text-center">Aucune demande d'annulation.</td>
+          <td colspan="6" class="text-muted text-center" th:text="#{admfin.emptyCancelRequests}">Aucune demande d'annulation.</td>
         </tr>
       </tbody>
     </table>
   </div>
 
   <!-- Remboursements -->
-  <h4 id="remboursements" class="mt-5" style="scroll-margin-top:80px">Remboursements</h4>
+  <h4 id="remboursements" class="mt-5" style="scroll-margin-top:80px" th:text="#{admfin.secRefunds}">Remboursements</h4>
   <div class="table-responsive">
     <table class="table table-sm align-middle">
       <thead>
-        <tr><th>N°</th><th>Date</th><th>Paiement</th><th class="text-end">Montant</th><th class="text-end">Pourcentage</th></tr>
+        <tr><th th:text="#{admfin.thNum}">N°</th><th th:text="#{common.date}">Date</th><th th:text="#{admfin.thPayment}">Paiement</th><th class="text-end" th:text="#{common.amount}">Montant</th><th class="text-end" th:text="#{admfin.thPercentage}">Pourcentage</th></tr>
       </thead>
       <tbody>
         <tr th:each="rb : ${remboursements}">
           <td th:text="${rb.id}"></td>
           <td th:text="${rb.createdAt != null ? #temporals.format(rb.createdAt, 'dd/MM/yyyy') : '—'}"></td>
-          <td th:text="${rb.payment != null ? 'n° ' + rb.payment.id : '—'}"></td>
+          <td>
+            <span th:if="${rb.payment != null}">
+              <span th:text="#{admfin.paymentNoPrefix}">n°</span> <span th:text="${rb.payment.id}">0</span>
+            </span>
+            <span th:unless="${rb.payment != null}">—</span>
+          </td>
           <td class="text-end" th:text="${#numbers.formatDecimal(rb.amount, 1, 'POINT', 2, 'COMMA')} + ' €'"></td>
           <td class="text-end" th:text="${#numbers.formatDecimal(rb.refundPercentage, 1, 'POINT', 0, 'COMMA')} + ' %'"></td>
         </tr>
         <tr th:if="${#lists.isEmpty(remboursements)}">
-          <td colspan="5" class="text-muted text-center">Aucun remboursement.</td>
+          <td colspan="5" class="text-muted text-center" th:text="#{admfin.emptyRefunds}">Aucun remboursement.</td>
         </tr>
       </tbody>
     </table>

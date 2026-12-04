@@ -1,6 +1,9 @@
 package be.iccbxl.tfe.Bikeshare.controller;
 
 import be.iccbxl.tfe.Bikeshare.model.ReservationStatus;
+import be.iccbxl.tfe.Bikeshare.model.PaymentStatus;
+import be.iccbxl.tfe.Bikeshare.model.InspectionMoment;
+import be.iccbxl.tfe.Bikeshare.model.InspectionPhoto;
 
 import be.iccbxl.tfe.Bikeshare.model.Bike;
 import be.iccbxl.tfe.Bikeshare.model.Photo;
@@ -52,6 +55,7 @@ public class AccountController {
     @Autowired private EvaluationLocataireService evaluationLocataireService;
     @Autowired private FileStorageService fileStorageService;
     @Autowired private EquipmentService equipmentService;
+    @Autowired private InspectionPhotoService inspectionPhotoService;
 
     @GetMapping("/account")
     public String account(@AuthenticationPrincipal CustomUserDetail userDetails, Model model) {
@@ -328,6 +332,90 @@ public class AccountController {
         model.addAttribute("otherName",
                 other != null ? other.getFirstName() + " " + other.getLastName() : "—");
         return "account/reservations/chat";
+    }
+
+    /* ─── État des lieux photos (constat contradictoire) ────── */
+
+    /** Page d'état des lieux d'une location : galeries « avant » / « après » + ajout. Accès : les deux parties. */
+    @GetMapping("/account/reservations/{id}/inspection")
+    public String etatDesLieux(@PathVariable Long id,
+                               @AuthenticationPrincipal CustomUserDetail userDetails,
+                               Model model, RedirectAttributes redirectAttributes) {
+        if (userDetails == null) return "redirect:/login";
+        Reservation r = reservationService.getReservationById(id);
+        if (r == null || !reservationService.isParticipant(r, userDetails.getUser())) {
+            redirectAttributes.addFlashAttribute("error", "Location introuvable ou accès refusé.");
+            return "redirect:/account/reservations";
+        }
+        List<InspectionPhoto> photos = inspectionPhotoService.getForReservation(id);
+        model.addAttribute("reservation", r);
+        model.addAttribute("currentUserId", userDetails.getUser().getId());
+        model.addAttribute("photosBefore", photos.stream()
+                .filter(p -> p.getMoment() == InspectionMoment.BEFORE).collect(Collectors.toList()));
+        model.addAttribute("photosAfter", photos.stream()
+                .filter(p -> p.getMoment() == InspectionMoment.AFTER).collect(Collectors.toList()));
+        // L'ajout n'a de sens qu'une fois la location payée (et pas annulée).
+        model.addAttribute("peutAjouter", estPayee(r) && r.getStatut() != ReservationStatus.CANCELLED);
+        return "account/reservations/inspection";
+    }
+
+    /** Ajout de photos d'état des lieux par un participant, pour un moment donné (BEFORE/AFTER). */
+    @PostMapping("/account/reservations/{id}/inspection")
+    public String ajouterEtatDesLieux(@PathVariable Long id,
+                                      @RequestParam String moment,
+                                      @RequestParam(value = "photos", required = false) MultipartFile[] photos,
+                                      @AuthenticationPrincipal CustomUserDetail userDetails,
+                                      RedirectAttributes redirectAttributes) {
+        if (userDetails == null) return "redirect:/login";
+        Reservation r = reservationService.getReservationById(id);
+        if (r == null || !reservationService.isParticipant(r, userDetails.getUser())) {
+            redirectAttributes.addFlashAttribute("error", "Location introuvable ou accès refusé.");
+            return "redirect:/account/reservations";
+        }
+        if (!estPayee(r) || r.getStatut() == ReservationStatus.CANCELLED) {
+            redirectAttributes.addFlashAttribute("error",
+                    "L'état des lieux n'est possible que pour une location payée et non annulée.");
+            return "redirect:/account/reservations/" + id + "/inspection";
+        }
+        InspectionMoment m;
+        try {
+            m = InspectionMoment.valueOf(moment);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            redirectAttributes.addFlashAttribute("error", "Moment d'état des lieux invalide.");
+            return "redirect:/account/reservations/" + id + "/inspection";
+        }
+        int saved = inspectionPhotoService.addPhotos(r, m, userDetails.getUser(), photos);
+        redirectAttributes.addFlashAttribute(saved > 0 ? "success" : "error", saved > 0
+                ? (saved + " photo(s) ajoutée(s) à l'état des lieux.")
+                : "Aucune photo valide à ajouter.");
+        return "redirect:/account/reservations/" + id + "/inspection";
+    }
+
+    /** Suppression d'une photo d'état des lieux : réservée à son auteur. */
+    @PostMapping("/account/reservations/{id}/inspection/{photoId}/delete")
+    public String supprimerEtatDesLieux(@PathVariable Long id,
+                                        @PathVariable Long photoId,
+                                        @AuthenticationPrincipal CustomUserDetail userDetails,
+                                        RedirectAttributes redirectAttributes) {
+        if (userDetails == null) return "redirect:/login";
+        InspectionPhoto photo = inspectionPhotoService.getById(photoId);
+        Long uid = userDetails.getUser().getId();
+        boolean ok = photo != null
+                && photo.getReservation() != null && id.equals(photo.getReservation().getId())
+                && photo.getUploadedBy() != null && uid.equals(photo.getUploadedBy().getId());
+        if (ok) {
+            inspectionPhotoService.delete(photo);
+            redirectAttributes.addFlashAttribute("success", "Photo supprimée.");
+        } else {
+            redirectAttributes.addFlashAttribute("error",
+                    "Suppression impossible : photo introuvable ou vous n'en êtes pas l'auteur.");
+        }
+        return "redirect:/account/reservations/" + id + "/inspection";
+    }
+
+    /** Vrai si la location est payée (paiement au statut PAID). */
+    private boolean estPayee(Reservation r) {
+        return r != null && r.getPayment() != null && r.getPayment().getStatut() == PaymentStatus.PAID;
     }
 
     /* ─── Évaluation d'une location (par le locataire) ──────── */

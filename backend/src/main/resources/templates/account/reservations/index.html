@@ -68,6 +68,9 @@
             <!-- Facture PDF : disponible dès que la réservation est payée -->
             <a th:if="${r.paid}" class="btn btn-sm btn-outline-secondary"
                th:href="@{'/account/reservations/' + ${r.id} + '/facture.pdf'}">📄 Facture</a>
+            <!-- État des lieux photos : disponible dès que la réservation est payée -->
+            <a th:if="${r.paid}" class="btn btn-sm btn-outline-secondary"
+               th:href="@{'/account/reservations/' + ${r.id} + '/inspection'}">📷 <span th:text="#{insp.link}">État des lieux</span></a>
             <!-- Évaluation : bouton si location terminée non évaluée, sinon la note déjà donnée -->
             <a th:if="${r.statut == 'COMPLETED' and r.evaluationNote == null}"
                class="btn btn-sm btn-warning"

@@ -66,6 +66,9 @@
                  th:href="@{'/account/reservations/' + ${r.id} + '/evaluate-locataire'}">⭐ Évaluer le locataire</a>
               <span th:if="${r.statut.name() == 'COMPLETED' and evaluees.contains(r.id)}"
                     class="badge bg-success align-self-center">Locataire évalué</span>
+              <a th:if="${r.payment != null and r.payment.statut != null and r.payment.statut.name() == 'PAID'}"
+                 class="btn btn-sm btn-outline-secondary"
+                 th:href="@{'/account/reservations/' + ${r.id} + '/inspection'}">📷 <span th:text="#{insp.link}">État des lieux</span></a>
               <a class="btn btn-sm btn-outline-secondary"
                  th:href="@{'/account/reservations/' + ${r.id} + '/chat'}" th:text="#{common.messaging}">💬 Messagerie</a>
             </div>
