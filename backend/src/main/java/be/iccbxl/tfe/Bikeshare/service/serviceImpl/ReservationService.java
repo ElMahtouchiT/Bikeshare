@@ -7,10 +7,13 @@ import be.iccbxl.tfe.Bikeshare.DTO.ReservationDTO;
 import be.iccbxl.tfe.Bikeshare.model.Bike;
 import be.iccbxl.tfe.Bikeshare.model.Reservation;
 import be.iccbxl.tfe.Bikeshare.model.User;
+import be.iccbxl.tfe.Bikeshare.repository.BikeRepository;
 import be.iccbxl.tfe.Bikeshare.repository.ReservationRepository;
+import be.iccbxl.tfe.Bikeshare.service.ReservationOverlapException;
 import be.iccbxl.tfe.Bikeshare.service.ReservationServiceI;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -34,6 +37,7 @@ public class ReservationService implements ReservationServiceI {
             List.of(ReservationStatus.PENDING, ReservationStatus.CONFIRMED);
 
     @Autowired private ReservationRepository reservationRepository;
+    @Autowired private BikeRepository bikeRepository;
 
     @Override public List<Reservation> getAllReservations() { return reservationRepository.findAll(); }
 
@@ -64,17 +68,38 @@ public class ReservationService implements ReservationServiceI {
      * Crée une réservation : construit l'objet, calcule la durée en jours et fixe le statut
      * initial (AUTOMATIC = confirmée d'office, sinon PENDING en attente du propriétaire),
      * puis l'enregistre. Règles centralisées, appelées par le site ET l'API.
+     *
+     * <p>Transactionnelle et protégée contre la condition de course de double réservation :
+     * le vélo est d'abord chargé avec un verrou pessimiste (premier accès BDD de la transaction),
+     * ce qui sérialise les demandes concurrentes sur le même vélo ; le chevauchement est ensuite
+     * revérifié <em>dans</em> la transaction, donc après avoir vu les réservations déjà validées.
+     * En cas de chevauchement, {@link ReservationOverlapException} est levée et la transaction
+     * est annulée.</p>
      */
     @Override
+    @Transactional
     public Reservation createReservation(User user, Bike bike, LocalDate start, LocalDate end, String assurance) {
+        // 1) Verrou pessimiste sur la ligne du vélo : premier accès BDD de la transaction.
+        //    Les créations concurrentes pour ce vélo s'exécutent désormais l'une après l'autre.
+        Bike locked = bikeRepository.findByIdForUpdate(bike.getId())
+                .orElseThrow(() -> new IllegalStateException("Vélo introuvable : " + bike.getId()));
+
+        // 2) Revérification du chevauchement une fois le verrou acquis : à ce stade, une réservation
+        //    concurrente déjà validée est visible, ce que le pré-contrôle du contrôleur ne garantit pas.
+        if (hasBookingOverlap(locked.getId(), start, end)) {
+            throw new ReservationOverlapException(
+                    "Ces dates ne sont plus disponibles : le vélo vient d'être réservé sur cette période.");
+        }
+
+        // 3) Création proprement dite.
         Reservation r = new Reservation();
-        r.setBike(bike);
+        r.setBike(locked);
         r.setUser(user);
         r.setStartLocation(start);
         r.setEndLocation(end);
         r.setDuration((int) ChronoUnit.DAYS.between(start, end));
         r.setAssurance(assurance);
-        if ("AUTOMATIC".equalsIgnoreCase(bike.getReservationMode())) {
+        if ("AUTOMATIC".equalsIgnoreCase(locked.getReservationMode())) {
             r.confirmer(LocalDateTime.now(FUSEAU));
         } else {
             r.setStatut(ReservationStatus.PENDING);

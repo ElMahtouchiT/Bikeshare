@@ -53,7 +53,16 @@ public class ReservationController {
         }
 
         // Règles centralisées dans le service (durée + statut + enregistrement).
-        Reservation r = reservationService.createReservation(userDetails.getUser(), bike, start, end, assurance);
+        // La création est transactionnelle et verrouille le vélo : si une réservation concurrente
+        // a pris les dates entre le pré-contrôle ci-dessus et ici, le service lève l'exception.
+        Reservation r;
+        try {
+            r = reservationService.createReservation(userDetails.getUser(), bike, start, end, assurance);
+        } catch (be.iccbxl.tfe.Bikeshare.service.ReservationOverlapException e) {
+            redirectAttributes.addFlashAttribute("error",
+                    "Ces dates ne sont plus disponibles : le vélo est déjà réservé sur cette période.");
+            return "redirect:/bikes/" + bikeId;
+        }
 
         // Notifier le propriétaire du vélo de la nouvelle réservation (cloche)
         try {

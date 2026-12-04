@@ -52,7 +52,14 @@ public class ReservationRestController {
         }
 
         // Règles centralisées dans le service (durée + statut + enregistrement).
-        Reservation r = reservationService.createReservation(userDetails.getUser(), bike, start, end, assurance);
+        // Création transactionnelle avec verrou sur le vélo : la revérification du chevauchement
+        // dans la transaction rejette une double réservation concurrente (409 Conflict).
+        Reservation r;
+        try {
+            r = reservationService.createReservation(userDetails.getUser(), bike, start, end, assurance);
+        } catch (be.iccbxl.tfe.Bikeshare.service.ReservationOverlapException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();   // 409 Conflict
+        }
         return ResponseEntity.ok(MapperDTO.toReservationDTO(r));
     }
 

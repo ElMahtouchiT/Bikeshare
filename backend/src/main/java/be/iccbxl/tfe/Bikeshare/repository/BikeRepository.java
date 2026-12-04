@@ -2,16 +2,29 @@ package be.iccbxl.tfe.Bikeshare.repository;
 
 import be.iccbxl.tfe.Bikeshare.model.Bike;
 import be.iccbxl.tfe.Bikeshare.model.User;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.util.List;
+import java.util.Optional;
 
 public interface BikeRepository extends JpaRepository<Bike, Long> {
 
     List<Bike> findByOnlineTrue();
     List<Bike> findByUser(User user);
     List<Bike> findByUserId(Long userId);
+
+    /**
+     * Charge un vélo en posant un verrou pessimiste (SELECT ... FOR UPDATE) sur sa ligne.
+     * Utilisé lors de la création d'une réservation : sérialise les demandes concurrentes
+     * pour un même vélo afin que la revérification du chevauchement voie les réservations
+     * déjà validées (parade à la condition de course de double réservation).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Bike b WHERE b.id = :id")
+    Optional<Bike> findByIdForUpdate(@Param("id") Long id);
 
     @Query("""
            SELECT b FROM Bike b
